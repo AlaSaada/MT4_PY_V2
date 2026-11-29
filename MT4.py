@@ -805,6 +805,23 @@ def verify_and_manage_real(all_informations, night, Event, signal, other_communi
             print("Reprise..")
             call_first_info = False
 
+            taille = all_informations[-1][1]
+            if len(all_informations[num]) < taille:
+                taille = len(all_informations[num])
+
+            if ( first_call == True or ( date_today != date_now and ( ( night[0] > night[1] and (datetime.now().hour >= night[0] or datetime.now().hour <= night[1]) ) or ( night[0] <= night[1] and (datetime.now().hour >= night[0] and datetime.now().hour <= night[1]) ) ) )) == False:
+                if all_informations[num][taille-1][-2] == True:
+                    while ( first_call == True or ( date_today != date_now and ( ( night[0] > night[1] and (datetime.now().hour >= night[0] or datetime.now().hour <= night[1]) ) or ( night[0] <= night[1] and (datetime.now().hour >= night[0] and datetime.now().hour <= night[1]) ) ) )) == False:
+                        time.sleep(60)
+                        print("Wait the night")
+                else:
+                    print("Closure of MT4 : only during the night")
+                    signal.clear()
+                    Event.clear()
+                    time.sleep(50)
+                    continue
+
+
             if other_communication.is_set():
                 break
 
@@ -816,9 +833,6 @@ def verify_and_manage_real(all_informations, night, Event, signal, other_communi
             if first_call == True:
                 first_call = False
 
-            taille = all_informations[-1][1]
-            if len(all_informations[num]) < taille:
-                taille = len(all_informations[num])
 
             asset_list_ = [all_informations[fir][sec][0] for fir in range(len(all_informations)-1) for sec in range(taille)]
 
@@ -872,7 +886,7 @@ def manage_real_global(all_informations, list_event, other_communication):
             print("Lancement des thread --> verify_and_manage_real, --> first_call_var =", first_call_var)
 
             for g in range(len(all_informations)-1):
-                thread = threading.Thread(target=verify_and_manage_real, args=(all_informations, (0, 23), list_event[g][0], list_event[g][1], other_communication, g, first_call_var,))
+                thread = threading.Thread(target=verify_and_manage_real, args=(all_informations, (0, 5), list_event[g][0], list_event[g][1], other_communication, g, first_call_var,))
                 thread.start()
 
 ###########################################################################################################################################################
