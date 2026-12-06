@@ -808,6 +808,23 @@ def verify_and_manage_real(all_informations, night, Event, signal, other_communi
             print("Reprise..")
             call_first_info = False
 
+            taille = all_informations[-1][1]
+            if len(all_informations[num]) < taille:
+                taille = len(all_informations[num])
+
+            if ( first_call == True or ( date_today != date_now and ( ( night[0] > night[1] and (datetime.now().hour >= night[0] or datetime.now().hour <= night[1]) ) or ( night[0] <= night[1] and (datetime.now().hour >= night[0] and datetime.now().hour <= night[1]) ) ) )) == False:
+                if all_informations[num][taille-1][-2] == True:
+                    while ( first_call == True or ( date_today != date_now and ( ( night[0] > night[1] and (datetime.now().hour >= night[0] or datetime.now().hour <= night[1]) ) or ( night[0] <= night[1] and (datetime.now().hour >= night[0] and datetime.now().hour <= night[1]) ) ) )) == False:
+                        time.sleep(60)
+                        print("Wait the night")
+                else:
+                    print("Closure of MT4 : only during the night")
+                    signal.clear()
+                    Event.clear()
+                    time.sleep(50)
+                    continue
+
+
             if other_communication.is_set():
                 break
 
