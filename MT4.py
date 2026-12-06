@@ -582,11 +582,14 @@ def prepare_files_before_optimisation(num_folder_real, is_it_testing, folder_py_
         shutil.copytree(folder_py_code + r"\start_real", folder_test + num_folder_real, dirs_exist_ok=True)
 
 
-def stop_tempo(demande_la_pause, pause, communication):
+def stop_tempo(demande_la_pause, pause, communication, current_cell = 0):
     if demande_la_pause.is_set():
         while communication.is_set():
-            print("J'attend que ce soit finit pour l'autre MT4. ")
-            time.sleep(random.uniform(5, 10))
+            if ( current_cell == 0 ):
+                print("J'attend que ce soit finit pour l'autre MT4. ")
+                time.sleep(random.uniform(5, 10))
+            else:
+                return False
 
         communication.set()
 
@@ -808,6 +811,23 @@ def verify_and_manage_real(all_informations, night, Event, signal, other_communi
             if other_communication.is_set():
                 break
 
+            taille = all_informations[-1][1]
+            if len(all_informations[num]) < taille:
+                taille = len(all_informations[num])
+
+            if ( first_call == True or ( date_today != date_now and ( ( night[0] > night[1] and (datetime.now().hour >= night[0] or datetime.now().hour <= night[1]) ) or ( night[0] <= night[1] and (datetime.now().hour >= night[0] and datetime.now().hour <= night[1]) ) ) )) == False:
+                if all_informations[num][taille-1][-2] == True:
+                    while ( first_call == True or ( date_today != date_now and ( ( night[0] > night[1] and (datetime.now().hour >= night[0] or datetime.now().hour <= night[1]) ) or ( night[0] <= night[1] and (datetime.now().hour >= night[0] and datetime.now().hour <= night[1]) ) ) )) == False:
+                        time.sleep(60)
+                        print("Wait the night")
+                else:
+                    print("Closure of MT4 : only during the night")
+                    signal.clear()
+                    Event.clear()
+                    time.sleep(50)
+                    continue
+
+
             date_today = date_now
 
             if (first_call == True) and (first_call_var == True):
@@ -816,9 +836,6 @@ def verify_and_manage_real(all_informations, night, Event, signal, other_communi
             if first_call == True:
                 first_call = False
 
-            taille = all_informations[-1][1]
-            if len(all_informations[num]) < taille:
-                taille = len(all_informations[num])
 
             asset_list_ = [all_informations[fir][sec][0] for fir in range(len(all_informations)-1) for sec in range(taille)]
 
@@ -872,13 +889,13 @@ def manage_real_global(all_informations, list_event, other_communication):
             print("Lancement des thread --> verify_and_manage_real, --> first_call_var =", first_call_var)
 
             for g in range(len(all_informations)-1):
-                thread = threading.Thread(target=verify_and_manage_real, args=(all_informations, (0, 23), list_event[g][0], list_event[g][1], other_communication, g, first_call_var,))
+                thread = threading.Thread(target=verify_and_manage_real, args=(all_informations, (0, 5), list_event[g][0], list_event[g][1], other_communication, g, first_call_var,))
                 thread.start()
 
 ###########################################################################################################################################################
 
 
-def MT4_optimisation_function(test_asset, spread, backtest, forward_test, drawdown, pause, demande_la_pause, communication, count_bad):
+def MT4_optimisation_function(test_asset, spread, backtest, forward_test, drawdown, pause, demande_la_pause, communication, count_bad, current_cell):
     trading_asset              = "REAL"
     doc_py                     = r"\MT4_PY"
     path_absolute              = r"C:\Users"
@@ -928,7 +945,7 @@ def MT4_optimisation_function(test_asset, spread, backtest, forward_test, drawdo
     info_real_base = []
     info_var_optim = [set()]
 
-    stop_tempo(demande_la_pause, pause, communication)
+    stop_tempo(demande_la_pause, pause, communication, current_cell)
 
     if ( not os.path.exists(file_opti_base) ) or ( not os.path.exists(file_var_optim) ) :
         raise ValueError("!!!! 2 DOCUMENTS MANQUANTS !!!!")
@@ -1050,7 +1067,7 @@ def launching_one_terminal_MT4(all_informations, list_event, communication, fini
         taille = len(all_informations[num])
 
     for n in range(taille):
-        MT4_optimisation_function(all_informations[num][n][0], all_informations[num][n][1], all_informations[num][n][2], all_informations[num][n][3], all_informations[num][n][4], list_event[num][0], list_event[num][1], communication, all_informations[num][n][-1])
+        MT4_optimisation_function(all_informations[num][n][0], all_informations[num][n][1], all_informations[num][n][2], all_informations[num][n][3], all_informations[num][n][4], list_event[num][0], list_event[num][1], communication, all_informations[num][n][-1], n)
 
         all_informations[num][n][-2] = True
 
