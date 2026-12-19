@@ -1049,10 +1049,14 @@ def MT4_optimisation_function(test_asset, spread, backtest, forward_test, drawdo
         if len(drawdown) == 1:
             if isinstance(drawdown[0], str) == True:
                 temp = (float(result_got), drawdown[0])
-                drawdown = temp
+                drawdown[0] = temp
 
             else:
-                drawdown.append(float(result_got))
+                if (float(result_got)) < drawdown[0][0]:
+                    drawdown.append(drawdown[0][0])
+                    
+                else:
+                    drawdown.append(float(result_got))
         else:
             drawdown.append(float(result_got))
 
